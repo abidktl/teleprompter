@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:ui';
-
+import 'package:teleprompt/core/theme/app_colors.dart';
 
 class GlassCard extends StatelessWidget {
   final Widget child;
@@ -30,19 +30,12 @@ class GlassCard extends StatelessWidget {
           child: Container(
             padding: padding,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: opacity),
+              color: AppColors.textPrimary.withValues(alpha: opacity),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.1),
-                width: 1.5,
+                color: AppColors.textPrimary.withValues(alpha: 0.05),
+                width: 1.0,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
             ),
             child: child,
           ),

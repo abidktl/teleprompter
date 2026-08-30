@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
+import 'package:teleprompt/core/theme/app_colors.dart';
 
 @pragma("vm:entry-point")
 void overlayMain() {
@@ -24,11 +25,11 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
   late ScrollController _scrollController;
   Timer? _countdownTimer;
   Timer? _hideControlsTimer;
-  
+
   bool _isPlaying = false;
   int _countdown = 0;
   bool _showControls = true;
-  
+
   double _speed = 40.0;
   double _fontSize = 24.0;
   double _opacity = 0.85;
@@ -40,7 +41,7 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
   void initState() {
     super.initState();
     _scrollController = ScrollController();
-    
+
     // Listen for data from the main app
     FlutterOverlayWindow.overlayListener.listen((data) {
       if (data is String) {
@@ -49,16 +50,36 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
         });
       } else if (data is Map) {
         setState(() {
-          if (data.containsKey('content')) _content = data['content'].toString();
-          if (data.containsKey('speed')) _speed = double.tryParse(data['speed'].toString()) ?? 40.0;
-          if (data.containsKey('fontSize')) _fontSize = double.tryParse(data['fontSize'].toString()) ?? 24.0;
-          if (data.containsKey('isMirrored')) _isMirrored = data['isMirrored'] == true || data['isMirrored'].toString() == 'true';
-          if (data.containsKey('fontColor')) _fontColor = data['fontColor'].toString();
-          if (data.containsKey('opacity')) _opacity = double.tryParse(data['opacity'].toString()) ?? 0.85;
-          
+          if (data.containsKey('content')) {
+            _content = data['content'].toString();
+          }
+          if (data.containsKey('speed')) {
+            _speed = double.tryParse(data['speed'].toString()) ?? 40.0;
+          }
+          if (data.containsKey('fontSize')) {
+            _fontSize = double.tryParse(data['fontSize'].toString()) ?? 24.0;
+          }
+          if (data.containsKey('isMirrored')) {
+            _isMirrored =
+                data['isMirrored'] == true ||
+                data['isMirrored'].toString() == 'true';
+          }
+          if (data.containsKey('fontColor')) {
+            _fontColor = data['fontColor'].toString();
+          }
+          if (data.containsKey('opacity')) {
+            _opacity = double.tryParse(data['opacity'].toString()) ?? 0.85;
+          }
+
           // If the main app sends initial dimensions, we can use them here
-          if (data.containsKey('width')) _currentWidth = double.tryParse(data['width'].toString()) ?? _currentWidth;
-          if (data.containsKey('height')) _currentHeight = double.tryParse(data['height'].toString()) ?? _currentHeight;
+          if (data.containsKey('width')) {
+            _currentWidth =
+                double.tryParse(data['width'].toString()) ?? _currentWidth;
+          }
+          if (data.containsKey('height')) {
+            _currentHeight =
+                double.tryParse(data['height'].toString()) ?? _currentHeight;
+          }
         });
       }
     });
@@ -103,7 +124,7 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
       _isPlaying = true;
       _showControls = true;
     });
-    
+
     _countdownTimer?.cancel();
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       setState(() {
@@ -121,10 +142,10 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
 
   void _startScrolling() {
     if (!_scrollController.hasClients) return;
-    
+
     final maxScroll = _scrollController.position.maxScrollExtent;
     final currentOffset = _scrollController.offset;
-    
+
     if (currentOffset >= maxScroll) {
       setState(() => _isPlaying = false);
       return;
@@ -132,7 +153,7 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
 
     final remainingDistance = maxScroll - currentOffset;
     final durationInMs = (remainingDistance / _speed * 1000).toInt();
-    
+
     _scrollController.animateTo(
       maxScroll,
       duration: Duration(milliseconds: durationInMs),
@@ -163,10 +184,11 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
     });
   }
 
-
   Widget _buildHeader() {
     return AnimatedOpacity(
-      opacity: _showControls ? 1.0 : 0.05, // Keep slightly visible so user knows where it is
+      opacity: _showControls
+          ? 1.0
+          : 0.05, // Keep slightly visible so user knows where it is
       duration: const Duration(milliseconds: 300),
       child: Padding(
         padding: const EdgeInsets.all(8.0),
@@ -178,23 +200,35 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
               onTap: () => FlutterOverlayWindow.closeOverlay(),
               child: Container(
                 padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(color: Colors.white24, shape: BoxShape.circle),
-                child: const Icon(Icons.close, color: Colors.white, size: 20),
+                decoration: const BoxDecoration(
+                  color: AppColors.surfaceContainerHigh,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.close, color: AppColors.textPrimary, size: 20),
               ),
             ),
-            
+
             // Drag Handle indicator (Middle)
-            const Icon(Icons.maximize, color: Colors.white24),
-            
-            // Resize/Expand Button (Matches screenshot's top right icon)
+            const Icon(Icons.maximize, color: AppColors.textSecondary),
+
+            // Opacity Toggle Button
             GestureDetector(
               onTap: () {
-                // Future: implementation for resizing if needed
+                setState(() {
+                  _opacity = (_opacity == 0.85) ? 0.3 : 0.85;
+                });
               },
               child: Container(
                 padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(color: Colors.white24, shape: BoxShape.circle),
-                child: const Icon(Icons.copy, color: Colors.white, size: 16),
+                decoration: const BoxDecoration(
+                  color: AppColors.surfaceContainerHigh,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  _opacity > 0.5 ? Icons.opacity : Icons.visibility_off,
+                  color: AppColors.textPrimary,
+                  size: 16,
+                ),
               ),
             ),
           ],
@@ -210,8 +244,11 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
       child: Container(
         padding: const EdgeInsets.only(bottom: 12, top: 4),
         decoration: const BoxDecoration(
-          color: Colors.black45,
-          borderRadius: BorderRadius.only(bottomLeft: Radius.circular(16), bottomRight: Radius.circular(16)),
+          color: AppColors.surfaceContainerHighest,
+          borderRadius: BorderRadius.only(
+            bottomLeft: Radius.circular(16),
+            bottomRight: Radius.circular(16),
+          ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -222,43 +259,68 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                   _buildMiniLabelledControl("Speed", _speed.toInt().toString(), () => _adjustSpeed(-5), () => _adjustSpeed(5)),
-                   _buildMiniLabelledControl("Size", _fontSize.toInt().toString(), () => setState(() => _fontSize = (_fontSize - 2).clamp(12, 100)), () => setState(() => _fontSize = (_fontSize + 2).clamp(12, 100))),
+                  _buildMiniLabelledControl(
+                    "Speed",
+                    _speed.toInt().toString(),
+                    () => _adjustSpeed(-5),
+                    () => _adjustSpeed(5),
+                  ),
+                  _buildMiniLabelledControl(
+                    "Size",
+                    _fontSize.toInt().toString(),
+                    () => setState(
+                      () => _fontSize = (_fontSize - 2).clamp(12, 100),
+                    ),
+                    () => setState(
+                      () => _fontSize = (_fontSize + 2).clamp(12, 100),
+                    ),
+                  ),
                 ],
               ),
             ),
-            
+
             // Playback Row
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                _iconAction(Icons.flip, () => setState(() => _isMirrored = !_isMirrored)),
+                _iconAction(
+                  Icons.flip,
+                  () => setState(() => _isMirrored = !_isMirrored),
+                ),
                 _iconAction(Icons.refresh, () {
                   _scrollController.jumpTo(0);
                   if (_isPlaying) _togglePlay();
                 }),
-                
+
                 // Play/Pause
                 GestureDetector(
                   onTap: _togglePlay,
                   child: Container(
                     padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                    child: Icon(_isPlaying ? Icons.pause : Icons.play_arrow, color: Colors.black, size: 24),
+                    decoration: const BoxDecoration(
+                      color: AppColors.textPrimary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      _isPlaying ? Icons.pause : Icons.play_arrow,
+                      color: AppColors.background,
+                      size: 24,
+                    ),
                   ),
                 ),
-                
+
                 // Color preset cycle
                 _iconAction(Icons.palette, () {
-                  final colors = ['0xFFFFFFFF', '0xFFBB86FC', '0xFF03DAC6', '0xFFFFD700'];
-                  int nextIdx = (colors.indexOf(_fontColor) + 1) % colors.length;
+                  final colors = [
+                    '0xFFFFFFFF',
+                    '0xFFBB86FC',
+                    '0xFF03DAC6',
+                    '0xFFFFD700',
+                  ];
+                  int currentIdx = colors.indexOf(_fontColor);
+                  int nextIdx =
+                      (currentIdx >= 0 ? currentIdx + 1 : 0) % colors.length;
                   setState(() => _fontColor = colors[nextIdx]);
-                }),
-
-                _iconAction(Icons.grid_view, () {
-                   setState(() {
-                      _opacity = (_opacity == 0.85) ? 0.3 : 0.85;
-                   });
                 }),
               ],
             ),
@@ -268,18 +330,39 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
     );
   }
 
-  Widget _buildMiniLabelledControl(String label, String value, VoidCallback onMinus, VoidCallback onPlus) {
+  Widget _buildMiniLabelledControl(
+    String label,
+    String value,
+    VoidCallback onMinus,
+    VoidCallback onPlus,
+  ) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 10),
+        ),
         const SizedBox(width: 8),
-        GestureDetector(onTap: onMinus, child: const Icon(Icons.remove, color: Colors.white70, size: 14)),
+        GestureDetector(
+          onTap: onMinus,
+          child: const Icon(Icons.remove, color: AppColors.textSecondary, size: 14),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(value, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+          child: Text(
+            value,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ),
-        GestureDetector(onTap: onPlus, child: const Icon(Icons.add, color: Colors.white70, size: 14)),
+        GestureDetector(
+          onTap: onPlus,
+          child: const Icon(Icons.add, color: AppColors.textSecondary, size: 14),
+        ),
       ],
     );
   }
@@ -287,7 +370,7 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
   Widget _iconAction(IconData icon, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
-      child: Icon(icon, color: Colors.white, size: 24),
+      child: Icon(icon, color: AppColors.textPrimary, size: 24),
     );
   }
 
@@ -313,7 +396,7 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
     if (_isMirrored) {
       content = Transform(
         alignment: Alignment.center,
-        transform: Matrix4.identity()..scale(-1.0, 1.0),
+        transform: Matrix4.diagonal3Values(-1.0, 1.0, 1.0),
         child: content,
       );
     }
@@ -347,35 +430,36 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
       child: Container(
         margin: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: Colors.black.withOpacity(_opacity),
+          color: AppColors.background.withValues(alpha: _opacity),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white12, width: 1.5),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.black87,
-              blurRadius: 15,
-              spreadRadius: 5,
-            ),
+          border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.12), width: 1.5),
+          boxShadow: [
+            BoxShadow(color: AppColors.background.withValues(alpha: 0.8), blurRadius: 15, spreadRadius: 5),
           ],
         ),
         child: Stack(
           children: [
-            // Click listener for the whole area to show controls
+            // Pinch-to-resize on the whole overlay (no tap handler here)
             Positioned.fill(
               child: GestureDetector(
-                onTap: _onInteraction,
                 onScaleStart: (details) {
                   _baseWidth = _currentWidth;
                   _baseHeight = _currentHeight;
                 },
                 onScaleUpdate: (details) {
                   if (details.pointerCount < 2) return; // Only pinch
-                  
+
                   setState(() {
-                    _currentWidth = (_baseWidth * details.scale).clamp(200.0, 1080.0);
-                    _currentHeight = (_baseHeight * details.scale).clamp(200.0, 1920.0);
+                    _currentWidth = (_baseWidth * details.scale).clamp(
+                      200.0,
+                      1080.0,
+                    );
+                    _currentHeight = (_baseHeight * details.scale).clamp(
+                      200.0,
+                      1920.0,
+                    );
                   });
-                  
+
                   FlutterOverlayWindow.resizeOverlay(
                     _currentWidth.toInt(),
                     _currentHeight.toInt(),
@@ -386,19 +470,24 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
                 child: const SizedBox.expand(),
               ),
             ),
-            
+
             Column(
               children: [
                 // Top Header (Always clickable for close/settings)
                 _buildHeader(),
-                
+
                 // Script Content
                 Expanded(
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      _buildContentScroll(),
-                      
+                      // Content area - tap to toggle controls visibility
+                      GestureDetector(
+                        onTap: _onInteraction,
+                        behavior: HitTestBehavior.translucent,
+                        child: _buildContentScroll(),
+                      ),
+
                       // Focus zone (Professional look)
                       IgnorePointer(
                         child: Container(
@@ -407,13 +496,16 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
-                                Colors.blueAccent.withOpacity(0.0),
-                                Colors.blueAccent.withOpacity(0.15),
-                                Colors.blueAccent.withOpacity(0.0),
+                                AppColors.accent.withValues(alpha: 0.0),
+                                AppColors.accent.withValues(alpha: 0.15),
+                                AppColors.accent.withValues(alpha: 0.0),
                               ],
                             ),
                             border: Border.symmetric(
-                              horizontal: BorderSide(color: Colors.white24, width: 1),
+                              horizontal: BorderSide(
+                                color: AppColors.textPrimary.withValues(alpha: 0.24),
+                                width: 1,
+                              ),
                             ),
                           ),
                         ),
@@ -425,20 +517,24 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
                           child: Container(
                             padding: const EdgeInsets.all(30),
                             decoration: BoxDecoration(
-                              color: Colors.black45,
+                              color: AppColors.background.withValues(alpha: 0.45),
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
+                              border: Border.all(color: AppColors.textPrimary, width: 2),
                             ),
                             child: Text(
                               '$_countdown',
-                              style: const TextStyle(color: Colors.white, fontSize: 50, fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 50,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ),
                     ],
                   ),
                 ),
-                
+
                 // Bottom Controls
                 _buildBottomControls(),
               ],
@@ -454,12 +550,12 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
                     setState(() {
                       _currentWidth += details.delta.dx;
                       _currentHeight += details.delta.dy;
-                      
+
                       // Clamping
                       _currentWidth = _currentWidth.clamp(200.0, 1080.0);
                       _currentHeight = _currentHeight.clamp(200.0, 1920.0);
                     });
-                    
+
                     FlutterOverlayWindow.resizeOverlay(
                       _currentWidth.toInt(),
                       _currentHeight.toInt(),
@@ -469,14 +565,18 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
                   child: Container(
                     width: 30,
                     height: 30,
-                    decoration: const BoxDecoration(
-                      color: Colors.white12,
-                      borderRadius: BorderRadius.only(
+                    decoration: BoxDecoration(
+                      color: AppColors.textPrimary.withValues(alpha: 0.12),
+                      borderRadius: const BorderRadius.only(
                         topLeft: Radius.circular(15),
                         bottomRight: Radius.circular(20),
                       ),
                     ),
-                    child: const Icon(Icons.south_east, color: Colors.white70, size: 16),
+                    child: const Icon(
+                      Icons.south_east,
+                      color: AppColors.textSecondary,
+                      size: 16,
+                    ),
                   ),
                 ),
               ),
@@ -486,4 +586,3 @@ class _OverlayPrompterState extends State<OverlayPrompter> {
     );
   }
 }
-

@@ -20,11 +20,13 @@ class ScriptListNotifier extends StateNotifier<List<ScriptModel>> {
     state = scripts;
   }
 
-  Future<void> addScript(ScriptModel script) async {
+  Future<int> addScript(ScriptModel script) async {
+    int id = 0;
     await _isar.writeTxn(() async {
-      await _isar.scriptModels.put(script);
+      id = await _isar.scriptModels.put(script);
     });
     await _loadScripts();
+    return id;
   }
 
   Future<void> updateScript(ScriptModel script) async {

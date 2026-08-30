@@ -55,8 +55,10 @@ class PremiumNotifier extends StateNotifier<bool> {
 
   Future<bool> purchase(Package package) async {
     try {
-      CustomerInfo customerInfo = await Purchases.purchasePackage(package);
-      _updateStatus(customerInfo);
+      PurchaseResult purchaseResult = await Purchases.purchase(
+        PurchaseParams.package(package),
+      );
+      _updateStatus(purchaseResult.customerInfo);
       return state;
     } catch (e) {
       return false;

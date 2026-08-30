@@ -23,8 +23,8 @@ subprojects {
                 if (it.namespace == null) {
                     it.namespace = "com.antigravity.teleprompt.${subproject.name.replace("-", ".")}"
                 }
-                it.compileSdkVersion(35)
-                it.defaultConfig.targetSdk = 35
+                it.compileSdkVersion(36)
+                it.defaultConfig.targetSdk = 36
             }
         }
     }
