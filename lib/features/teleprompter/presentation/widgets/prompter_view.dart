@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:teleprompt/core/theme/app_colors.dart';
 import 'package:teleprompt/shared/widgets/glass_card.dart';
 
@@ -27,6 +28,7 @@ class PrompterView extends StatefulWidget {
 
 class _PrompterViewState extends State<PrompterView> {
   late ScrollController _scrollController;
+  late FocusNode _focusNode;
   Timer? _countdownTimer;
   Timer? _hideControlsTimer;
   
@@ -43,6 +45,7 @@ class _PrompterViewState extends State<PrompterView> {
   void initState() {
     super.initState();
     _scrollController = ScrollController();
+    _focusNode = FocusNode();
     _speed = widget.initialSpeed;
     _fontSize = widget.initialFontSize;
     _isMirrored = widget.initialIsMirrored;
@@ -54,6 +57,7 @@ class _PrompterViewState extends State<PrompterView> {
     _countdownTimer?.cancel();
     _hideControlsTimer?.cancel();
     _scrollController.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -171,9 +175,31 @@ class _PrompterViewState extends State<PrompterView> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: GestureDetector(
+    return Focus(
+      focusNode: _focusNode,
+      autofocus: true,
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent) {
+          if (event.logicalKey == LogicalKeyboardKey.space || 
+              event.logicalKey == LogicalKeyboardKey.mediaPlayPause ||
+              event.logicalKey == LogicalKeyboardKey.enter) {
+            _togglePlay();
+            return KeyEventResult.handled;
+          } else if (event.logicalKey == LogicalKeyboardKey.arrowUp ||
+                     event.logicalKey == LogicalKeyboardKey.pageUp) {
+            _adjustSpeed(10);
+            return KeyEventResult.handled;
+          } else if (event.logicalKey == LogicalKeyboardKey.arrowDown ||
+                     event.logicalKey == LogicalKeyboardKey.pageDown) {
+            _adjustSpeed(-10);
+            return KeyEventResult.handled;
+          }
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: GestureDetector(
         onTap: _onInteraction,
         behavior: HitTestBehavior.translucent,
         child: Stack(
@@ -188,8 +214,8 @@ class _PrompterViewState extends State<PrompterView> {
             IgnorePointer(
               child: Stack(
                 children: [
-                  _buildGradientOverlay(Alignment.topCenter, [Colors.black, Colors.black.withValues(alpha: 0)]),
-                  _buildGradientOverlay(Alignment.bottomCenter, [Colors.black, Colors.black.withValues(alpha: 0)]),
+                  _buildGradientOverlay(Alignment.topCenter, [AppColors.background, AppColors.background.withValues(alpha: 0)]),
+                  _buildGradientOverlay(Alignment.bottomCenter, [AppColors.background, AppColors.background.withValues(alpha: 0)]),
                 ],
               ),
             ),
@@ -214,14 +240,14 @@ class _PrompterViewState extends State<PrompterView> {
                 child: Container(
                   padding: const EdgeInsets.all(40),
                   decoration: BoxDecoration(
-                    color: Colors.black54,
+                    color: AppColors.background.withValues(alpha: 0.8),
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColors.accent, width: 3),
                   ),
                   child: Text(
                     '$_countdown',
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       fontSize: 80,
                       fontWeight: FontWeight.bold,
                     ),
@@ -280,7 +306,7 @@ class _PrompterViewState extends State<PrompterView> {
                             ),
                             child: Icon(
                               _isPlaying ? Icons.pause : Icons.play_arrow,
-                              color: Colors.black,
+                              color: AppColors.background,
                               size: 40,
                             ),
                           ),
@@ -301,7 +327,8 @@ class _PrompterViewState extends State<PrompterView> {
                           icon: Icons.palette,
                           onPressed: () {
                             final colors = ['0xFFFFFFFF', '0xFFBB86FC', '0xFF03DAC6', '0xFFFFD700', '0xFFFF4081'];
-                            int nextIdx = (colors.indexOf(_fontColor) + 1) % colors.length;
+                            int currentIdx = colors.indexOf(_fontColor);
+                            int nextIdx = (currentIdx >= 0 ? currentIdx + 1 : 0) % colors.length;
                             setState(() => _fontColor = colors[nextIdx]);
                             _onInteraction();
                           },
@@ -319,19 +346,19 @@ class _PrompterViewState extends State<PrompterView> {
               top: _showControls ? 60 : -100,
               left: 20,
               child: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 28),
+                icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.textPrimary, size: 28),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),
           ],
         ),
       ),
-    );
+    ));
   }
 
   Widget _buildIconButton({required IconData icon, bool isActive = false, required VoidCallback onPressed}) {
     return IconButton(
-      icon: Icon(icon, color: isActive ? AppColors.accent : Colors.white70, size: 28),
+      icon: Icon(icon, color: isActive ? AppColors.accent : AppColors.textSecondary, size: 28),
       onPressed: onPressed,
     );
   }
@@ -358,7 +385,7 @@ class _PrompterViewState extends State<PrompterView> {
   Widget _buildControlGroup(String label, String value, {required VoidCallback onMinus, required VoidCallback onPlus}) {
     return Column(
       children: [
-        Text(label, style: const TextStyle(color: Colors.white60, fontSize: 13, fontWeight: FontWeight.w500)),
+        Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, fontWeight: FontWeight.w500)),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -368,7 +395,7 @@ class _PrompterViewState extends State<PrompterView> {
               alignment: Alignment.center,
               child: Text(
                 value,
-                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
             _buildSmallButton(Icons.add, onPlus),
@@ -384,10 +411,10 @@ class _PrompterViewState extends State<PrompterView> {
       child: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.1),
+          color: AppColors.textPrimary.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, color: Colors.white, size: 20),
+        child: Icon(icon, color: AppColors.textPrimary, size: 20),
       ),
     );
   }

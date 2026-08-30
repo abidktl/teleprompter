@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -78,38 +79,42 @@ class _ScriptEditorPageState extends ConsumerState<ScriptEditorPage> {
     }
 
     // If not premium, show choice dialog
+    if (!mounted) return;
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: const Text('Premium Feature'),
         content: const Text('To use this professional feature, you can either watch a short ad or upgrade to Pro for an ad-free experience.'),
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.pop(context);
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => const PaywallPage(),
-              );
+              Navigator.pop(dialogContext);
+              if (mounted) {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => const PaywallPage(),
+                );
+              }
             },
             child: const Text('UPGRADE PRO', style: TextStyle(color: AppColors.accent)),
           ),
           ElevatedButton(
             onPressed: () async {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
+              if (!mounted) return;
               final adService = AdService();
               if (adService.isReady) {
                 final success = await adService.showRewardedAd(onRewardEarned: () {
-                  onAuthorized();
+                  if (mounted) onAuthorized();
                 });
                 if (!success && mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Could not load ad. Please try again or upgrade to Pro.')),
                   );
                 }
-              } else {
+              } else if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Ad is not ready yet. Please wait a moment.')),
                 );
@@ -146,7 +151,7 @@ class _ScriptEditorPageState extends ConsumerState<ScriptEditorPage> {
 
   Future<void> _startOverlay() async {
     _checkAccessAndStart(() async {
-      if (identical(0, 0.0)) {
+      if (!Platform.isAndroid) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Overlay Mode is only supported on Android.')),
         );
@@ -309,7 +314,7 @@ class _ScriptEditorPageState extends ConsumerState<ScriptEditorPage> {
           value: value > max ? max : value,
           min: min,
           max: max,
-          activeColor: isLocked ? Colors.grey : AppColors.accent,
+          activeColor: isLocked ? AppColors.outline : AppColors.accent,
           inactiveColor: AppColors.accent.withValues(alpha: 0.2),
           onChanged: onChanged ?? (val) {
              context.push('/paywall');
@@ -342,7 +347,7 @@ class _ScriptEditorPageState extends ConsumerState<ScriptEditorPage> {
             decoration: BoxDecoration(
               color: color,
               shape: BoxShape.circle,
-              border: isSelected ? Border.all(color: Colors.white, width: 3) : null,
+              border: isSelected ? Border.all(color: AppColors.textPrimary, width: 3) : null,
               boxShadow: isSelected ? [BoxShadow(color: color.withValues(alpha: 0.4), blurRadius: 8)] : null,
             ),
           ),
@@ -369,7 +374,10 @@ class _ScriptEditorPageState extends ConsumerState<ScriptEditorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         title: Text(_isNew ? 'New Script' : 'Edit Script'),
         actions: [
           IconButton(
@@ -379,7 +387,7 @@ class _ScriptEditorPageState extends ConsumerState<ScriptEditorPage> {
                showDialog(
                  context: context,
                  builder: (context) => AlertDialog(
-                   backgroundColor: Colors.black87,
+                   backgroundColor: AppColors.surfaceContainerHigh,
                    content: SizedBox(
                      width: double.maxFinite,
                      child: SingleChildScrollView(
@@ -417,27 +425,59 @@ class _ScriptEditorPageState extends ConsumerState<ScriptEditorPage> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            TextField(
-              controller: _titleController,
-              decoration: const InputDecoration(
-                labelText: 'Title',
-                hintText: 'Enter script title...',
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.05)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              child: TextField(
+                controller: _titleController,
+                decoration: const InputDecoration(
+                  labelText: 'Title',
+                  hintText: 'Enter script title...',
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                ),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
             ),
             const SizedBox(height: 16),
             Expanded(
-              child: TextField(
-                controller: _contentController,
-                maxLines: null,
-                expands: true,
-                textAlignVertical: TextAlignVertical.top,
-                decoration: const InputDecoration(
-                  labelText: 'Content',
-                  hintText: 'Type your speech here...',
-                  alignLabelWithHint: true,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.05)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
-                onChanged: (val) => setState(() {}),
+                child: TextField(
+                  controller: _contentController,
+                  maxLines: null,
+                  expands: true,
+                  textAlignVertical: TextAlignVertical.top,
+                  decoration: const InputDecoration(
+                    labelText: 'Content',
+                    hintText: 'Type your speech here...',
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.all(16),
+                    alignLabelWithHint: true,
+                  ),
+                  onChanged: (val) => setState(() {}),
+                ),
               ),
             ),
           ],
@@ -452,34 +492,113 @@ class _ScriptEditorPageState extends ConsumerState<ScriptEditorPage> {
               Row(
                 children: [
                   Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _startCameraRecording,
-                      icon: const Icon(Icons.videocam),
-                      label: const Text('Record Video'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.redAccent,
-                        foregroundColor: Colors.white,
+                    child: GestureDetector(
+                      onTap: _startCameraRecording,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [AppColors.error, AppColors.error.withValues(alpha: 0.7)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(30),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.error.withValues(alpha: 0.4),
+                              blurRadius: 15,
+                              offset: const Offset(0, 4),
+                            )
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.videocam, color: Colors.white, size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              'Record Video',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _startPrompter,
-                      icon: const Icon(Icons.play_arrow),
-                      label: const Text('Prompter'),
+                    child: GestureDetector(
+                      onTap: _startPrompter,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [AppColors.accent, AppColors.accent.withValues(alpha: 0.8)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(30),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.accent.withValues(alpha: 0.4),
+                              blurRadius: 15,
+                              offset: const Offset(0, 4),
+                            )
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.play_arrow, color: Colors.white, size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              'Prompter',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _startOverlay,
-                      icon: const Icon(Icons.layers_outlined),
-                      label: const Text('Overlay'),
+                    child: GestureDetector(
+                      onTap: _startOverlay,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: AppColors.accent.withValues(alpha: 0.3), width: 1.5),
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.layers_outlined, color: AppColors.textPrimary, size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              'Overlay',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ],

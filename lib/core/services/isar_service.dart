@@ -16,6 +16,7 @@ class IsarService {
     isar = await Isar.open(
       [ScriptModelSchema],
       directory: directory,
+      name: 'teleprompt_db',
     );
   }
 

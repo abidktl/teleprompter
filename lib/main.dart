@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:teleprompt/core/routing/app_router.dart';
 import 'package:teleprompt/core/theme/app_theme.dart';
+import 'package:teleprompt/core/theme/app_colors.dart';
 import 'package:teleprompt/core/services/isar_service.dart';
 import 'package:teleprompt/core/ads/ad_service.dart';
 
@@ -25,30 +26,78 @@ void overlayMain() {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
+  // Set up custom error widget for Flutter framework errors
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    return Material(
+      child: SafeArea(
+        child: Container(
+          color: AppColors.error,
+          padding: const EdgeInsets.all(16.0),
+          child: SingleChildScrollView(
+            child: Text(
+              '${details.exceptionAsString()}\n\n${details.stack?.toString() ?? ''}',
+              style: const TextStyle(color: AppColors.textPrimary, fontSize: 12),
+            ),
+          ),
+        ),
+      ),
+    );
+  };
+  
+  String? initError;
+  
   // Initialize Ads
-  if (!kIsWeb) {
-    await AdService().init();
+  try {
+    if (!kIsWeb) {
+      await AdService().init();
+    }
+  } catch (e, stack) {
+    debugPrint('Failed to initialize AdService: $e\n$stack');
+    initError = 'AdService Error: $e\n$stack';
   }
   
   // Initialize Isar
   final isarService = IsarService();
-  await isarService.init();
+  try {
+    await isarService.init();
+  } catch (e, stack) {
+    debugPrint('Failed to initialize IsarService: $e\n$stack');
+    initError = 'IsarService Error: $e\n$stack';
+  }
   
   runApp(
     ProviderScope(
       overrides: [
         isarServiceProvider.overrideWithValue(isarService),
       ],
-      child: const TeleprompterApp(),
+      child: TeleprompterApp(initError: initError),
     ),
   );
 }
 
 class TeleprompterApp extends StatelessWidget {
-  const TeleprompterApp({super.key});
+  final String? initError;
+  const TeleprompterApp({super.key, this.initError});
 
   @override
   Widget build(BuildContext context) {
+    if (initError != null) {
+      return MaterialApp(
+        home: Scaffold(
+          backgroundColor: AppColors.error,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                initError!,
+                style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return MaterialApp.router(
       title: 'Teleprompt',
       debugShowCheckedModeBanner: false,
